@@ -62,6 +62,11 @@ const tmp = {
   heroPos: new THREE.Vector3(),
   /** Progresul de la cadrul trecut; -1 forțează recalcularea umbrelor. */
   lastP: -1,
+  /**
+   * Cadrul depinde doar de progres (nu și de timp sau de mouse): pensa e în tavă,
+   * intrarea s-a terminat, deci un cadru cu același progres arată identic.
+   */
+  still: false,
 };
 
 /** Cât de înaltă apare pensa în hero, raportat la scara ei (unități de lume, cu tot cu înclinare). */
@@ -265,7 +270,25 @@ export function Scene({ store, shadowSize }: { store: RefObject<HeroStore>; shad
     const nearTray = Math.max(p, tmp.lastP) > 0.1 && Math.min(p, tmp.lastP) < 0.86;
     if (tmp.lastP < 0 || (p !== tmp.lastP && nearTray)) state.gl.shadowMap.needsUpdate = true;
     tmp.lastP = p;
+
+    // Din momentul în care pensa a ajuns deasupra tăvii, plutirea, respirația fălcilor
+    // și mouse-ul nu mai contează (toate sunt înmulțite cu `hero`, care e 0).
+    tmp.still = intro >= 1 && (st.reduced || p >= T.flyEnd);
   });
+
+  /*
+   * Desenul propriu-zis (prioritatea 1: după toate calculele de mai sus).
+   * Când scena e statică și nimic nu s-a schimbat, sărim desenul: canvas-ul păstrează
+   * ultimul cadru. Asta eliberează placa video când pensa stă în tavă și, mai ales,
+   * cât timp hero-ul iese din ecran și pagina de dedesubt își face animațiile.
+   */
+  const drawnKey = useRef("");
+  useFrame(({ gl, scene, camera, size, viewport }) => {
+    const key = `${tmp.lastP}|${size.width}x${size.height}@${viewport.dpr}|${store.current.textBottom}`;
+    if (tmp.still && key === drawnKey.current && !gl.shadowMap.needsUpdate) return;
+    gl.render(scene, camera);
+    drawnKey.current = tmp.still ? key : "";
+  }, 1);
 
   return (
     <>

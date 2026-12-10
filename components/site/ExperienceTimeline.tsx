@@ -45,7 +45,10 @@ export default function ExperienceTimeline({ items }: { items: ExperienceItem[] 
       if (pinned) setHeight(window.innerHeight + Math.max(items.length * 420, window.innerHeight * 3));
     };
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    // Calculele (care citesc poziții din pagină) se fac doar cât secțiunea e aproape de ecran.
+    let near = true;
     const onScroll = () => {
+      if (!near) return;
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => {
         const scrollable = section.offsetHeight - window.innerHeight;
@@ -65,9 +68,14 @@ export default function ExperienceTimeline({ items }: { items: ExperienceItem[] 
             ? end
             : Math.min(end, window.innerHeight * 0.65 - list.getBoundingClientRect().top);
         const reached = Math.max(start, target);
-        if (fillRef.current) {
-          fillRef.current.style.top = `${start}px`;
-          fillRef.current.style.height = `${reached - start}px`;
+        // Linia are lungimea completă și se „umple” cu scaleY: o transformare nu
+        // recalculează așezarea paginii la fiecare cadru, cum ar face schimbarea înălțimii.
+        const fill = fillRef.current;
+        if (fill) {
+          const full = Math.max(0, end - start);
+          if (fill.style.top !== `${start}px`) fill.style.top = `${start}px`;
+          if (fill.style.height !== `${full}px`) fill.style.height = `${full}px`;
+          fill.style.transform = `scaleY(${full > 0 ? (reached - start) / full : 0})`;
         }
         // Prima bulină se aprinde abia când linia ajunge la ea, nu înainte să apară pe ecran.
         setLit(positions.filter((position) => position <= target + 0.5).length);
@@ -79,10 +87,21 @@ export default function ExperienceTimeline({ items }: { items: ExperienceItem[] 
     const observer = new ResizeObserver(resize);
     observer.observe(list);
     observer.observe(viewport);
+    // La intrare și la ieșire facem un ultim calcul, ca linia să rămână în starea corectă.
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        near = true;
+        onScroll();
+        near = entry.isIntersecting;
+      },
+      { rootMargin: "200px 0px" },
+    );
+    io.observe(section);
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", resize);
     return () => {
       cancelAnimationFrame(frame);
+      io.disconnect();
       observer.disconnect();
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", resize);
@@ -109,8 +128,8 @@ export default function ExperienceTimeline({ items }: { items: ExperienceItem[] 
       <span
         ref={fillRef}
         aria-hidden
-        className="absolute left-[7px] w-0.5 rounded-full bg-mint"
-        style={{ top: 12, height: 0 }}
+        className="absolute left-[7px] w-0.5 origin-top rounded-full bg-mint"
+        style={{ top: 12, height: 0, transform: "scaleY(0)" }}
       />
 
       {items.map((item, i) => {
