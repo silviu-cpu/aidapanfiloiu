@@ -2,15 +2,23 @@
 
 import { createContext, useContext, type ReactNode } from "react";
 import { type Locale, localePath } from "@/lib/i18n";
-import { translator } from "@/lib/translate";
+import { lookup, type Dictionary } from "@/lib/translate-core";
 
-const LocaleContext = createContext<Locale>("ro");
+/*
+ * Dicționarul de traduceri NU e importat aici: astfel paginile în română nu descarcă deloc
+ * cei ~90 KB din en.json. Pe paginile în engleză îl primește ca prop din layout (server).
+ */
+const LocaleContext = createContext<{ lang: Locale; dictionary: Dictionary | null }>({ lang: "ro", dictionary: null });
 
-export function LocaleProvider({ lang, children }: { lang: Locale; children: ReactNode }) {
-  return <LocaleContext.Provider value={lang}>{children}</LocaleContext.Provider>;
+export function LocaleProvider({ lang, dictionary = null, children }: { lang: Locale; dictionary?: Dictionary | null; children: ReactNode }) {
+  return <LocaleContext.Provider value={{ lang, dictionary }}>{children}</LocaleContext.Provider>;
 }
 
 export function useTranslation() {
-  const lang = useContext(LocaleContext);
-  return { lang, t: translator(lang), path: (href: string) => localePath(lang, href) };
+  const { lang, dictionary } = useContext(LocaleContext);
+  return {
+    lang,
+    t: (text: string) => (lang === "ro" ? text : lookup(dictionary, text)),
+    path: (href: string) => localePath(lang, href),
+  };
 }

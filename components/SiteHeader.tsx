@@ -35,9 +35,14 @@ export function SiteHeader({ lang, current }: { lang: Locale; current: string })
         </ul>
 
         <div className="flex items-center gap-1">
-          {/* Schimbarea limbii: duce la aceeași pagină în cealaltă limbă. Pe telefon e în meniu. */}
+          {/*
+            Schimbarea limbii: duce la aceeași pagină în cealaltă limbă. Pe telefon e în meniu.
+            Fără prefetch: cealaltă limbă are alt layout rădăcină (încărcare completă oricum), iar
+            prefetch-ul spre ea intra într-o buclă de sute de cereri pe secundă.
+          */}
           <Link
             href={localePath(other, current)}
+            prefetch={false}
             hrefLang={other}
             lang={other}
             title={t.switchLabel}

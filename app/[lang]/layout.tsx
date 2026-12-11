@@ -1,4 +1,5 @@
 import { LocaleProvider } from "@/components/LocaleProvider";
+import english from "@/lib/en.json";
 import { SymptomProvider } from "@/components/site/SymptomPicker";
 import { PrivacyProvider } from "@/components/site/PrivacyModal";
 import type { Metadata } from "next";
@@ -67,6 +68,13 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[la
   const { lang } = await params;
   if (!hasLocale(lang)) notFound();
   const t = common[lang];
+  const providers = (
+    <SymptomProvider>
+      <PrivacyProvider>
+        <AppointmentProvider>{children}</AppointmentProvider>
+      </PrivacyProvider>
+    </SymptomProvider>
+  );
 
   return (
     // data-scroll-behavior: din Next 16, fără el scroll-ul lin ar păstra poziția paginii vechi la navigare.
@@ -82,12 +90,13 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[la
         {/* Date structurate (schema.org) pentru Google și asistenții AI: medic, servicii, locații, programare. */}
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: structuredDataJson(lang) }} />
         <main id="continut" className="w-full flex-1">
-          <LocaleProvider lang={lang}>
-            <SymptomProvider>
-              <PrivacyProvider>
-                <AppointmentProvider>{children}</AppointmentProvider>
-              </PrivacyProvider>
-            </SymptomProvider>
+          {/*
+            Dicționarul englez pleacă din server doar pe paginile în engleză; paginile în română
+            nu-l mai descarcă deloc. (Un next/dynamic aici ar fi fost mai elegant, dar în layout-ul
+            rădăcină provoca o buclă infinită de prefetch pe linkul de schimbare a limbii.)
+          */}
+          <LocaleProvider lang={lang} dictionary={lang === "en" ? english : null}>
+            {providers}
           </LocaleProvider>
         </main>
       </body>

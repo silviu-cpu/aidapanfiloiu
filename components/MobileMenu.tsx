@@ -85,8 +85,10 @@ export function MobileMenu({
           ))}
         </ul>
         <div className="mt-2 border-t border-white/10 pt-2">
+          {/* Fără prefetch spre cealaltă limbă: vezi comentariul din SiteHeader. */}
           <Link
             href={language.href}
+            prefetch={false}
             hrefLang={language.code}
             lang={language.code}
             title={language.label}

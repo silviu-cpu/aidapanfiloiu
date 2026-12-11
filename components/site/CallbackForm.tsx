@@ -4,7 +4,6 @@ import { useTranslation } from "@/components/LocaleProvider";
 
 import { useId, useState, type FocusEvent, type FormEvent } from "react";
 import { ChevronDown, CircleCheck } from "lucide-react";
-import emailjs from "@emailjs/browser";
 import SymptomPicker, { OtherConcernField, useSymptoms } from "./SymptomPicker";
 import { PrivacyLink } from "./PrivacyModal";
 import { contact } from "@/lib/content";
@@ -156,6 +155,8 @@ export default function CallbackForm({ twoColumns = false, compact = false }: { 
     };
     setStatus("sending");
     try {
+      // EmailJS se descarcă doar la trimitere, nu odată cu pagina.
+      const { default: emailjs } = await import("@emailjs/browser");
       await emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, params, { publicKey: EMAILJS_PUBLIC_KEY });
       setStatus("sent");
     } catch {

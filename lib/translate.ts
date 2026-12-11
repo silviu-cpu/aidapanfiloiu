@@ -1,13 +1,12 @@
 import english from "./en.json";
 import type { Locale } from "./i18n";
+import { lookup, type Dictionary } from "./translate-core";
 
-const dictionary: Record<string, string> = english;
+const dictionary: Dictionary = english;
 
 /** Translate display copy; Romanian remains the source language. */
 export function translate(lang: Locale, text: string): string {
-  if (lang === "ro") return text;
-  const key = text.replace(/\s+/g, " ").trim();
-  return dictionary[key] ?? text;
+  return lang === "ro" ? text : lookup(dictionary, text);
 }
 
 export function translator(lang: Locale) {

@@ -2,12 +2,22 @@
 
 import { useTranslation } from "@/components/LocaleProvider";
 
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { Mail, MessageCircle, Phone, X } from "lucide-react";
-import CallbackForm from "./CallbackForm";
 import { contact } from "@/lib/content";
+
+/*
+ * Formularul (cu EmailJS și lista de simptome) se descarcă abia când e nevoie de el, nu pe
+ * fiecare pagină. Începe să se încarce deja când cursorul ajunge pe un buton de programare.
+ */
+const loadCallbackForm = () => import("./CallbackForm");
+const CallbackForm = dynamic(loadCallbackForm, {
+  loading: () => <div className="h-full min-h-72" aria-busy="true" />,
+});
+const preloadForm = () => void loadCallbackForm();
 
 const AppointmentContext = createContext<(() => void) | null>(null);
 
@@ -113,5 +123,9 @@ export function AppointmentLink({ href, children, className }: { href: string; c
   // În afara providerului rămâne un link obișnuit spre pagina de contact.
   if (!open) return <Link href={path(href)} className={className}>{children}</Link>;
 
-  return <button type="button" onClick={open} aria-haspopup="dialog" className={className}>{children}</button>;
+  return (
+    <button type="button" onClick={open} onPointerEnter={preloadForm} onFocus={preloadForm} aria-haspopup="dialog" className={className}>
+      {children}
+    </button>
+  );
 }
