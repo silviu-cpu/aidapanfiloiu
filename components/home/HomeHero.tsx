@@ -7,11 +7,45 @@ import dynamic from "next/dynamic";
 import Image from "next/image";
 import Link from "next/link";
 import { AppointmentLink } from "@/components/site/AppointmentModal";
-import { useEffect, useRef, useState } from "react";
+import { Component, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { Loader } from "./Loader";
 import type { HeroStore } from "./scene/utils";
 
 const HeroCanvas = dynamic(() => import("./scene/HeroCanvas"), { ssr: false });
+
+/**
+ * Verifică dacă browserul poate crea un context WebGL. Fără placă video (unele calculatoare
+ * vechi, accelerarea hardware oprită, roboții de test precum PageSpeed/Lighthouse),
+ * three.js aruncă o eroare la creare care, neprinsă, înlocuia toată pagina cu ecranul de eroare.
+ */
+let webglSupport: boolean | undefined;
+function supportsWebGL() {
+  if (webglSupport === undefined) {
+    try {
+      const canvas = document.createElement("canvas");
+      webglSupport = !!(canvas.getContext("webgl2") || canvas.getContext("webgl"));
+    } catch {
+      webglSupport = false;
+    }
+  }
+  return webglSupport;
+}
+// Suportul nu se schimbă în timpul vizitei, deci nu e nimic de ascultat.
+const subscribeNever = () => () => {};
+
+/** Plasă de siguranță: dacă scena 3D tot cade, hero-ul rămâne, doar fără 3D. */
+class SceneBoundary extends Component<{ onError: () => void; children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  componentDidCatch() {
+    this.props.onError();
+  }
+  render() {
+    return this.state.failed ? null : this.props.children;
+  }
+}
 
 export type HeroCopy = {
   titleA: string;
@@ -49,6 +83,13 @@ export function HomeHero({
   const [reduced, setReduced] = useState(false);
   const [active, setActive] = useState(true);
   const [canvasReady, setCanvasReady] = useState(false);
+  // Pe server presupunem că WebGL există (ca HTML-ul să fie același); în browser se verifică
+  // imediat după hidratare. Fără WebGL, sau dacă scena cade, hero-ul trece pe varianta statică.
+  const webglSupported = useSyncExternalStore(subscribeNever, supportsWebGL, () => true);
+  const [sceneFailed, setSceneFailed] = useState(false);
+  const webgl = webglSupported && !sceneFailed;
+  // Varianta statică (fără scroll lung și fără scenă animată): mișcare redusă sau fără WebGL.
+  const staticHero = reduced || !webgl;
   // Scena 3D se încarcă abia după ce s-a desenat loader-ul, ca desenul să nu sacadeze.
   const [drawn, setDrawn] = useState(false);
   const [loaded, setLoaded] = useState(false);
@@ -167,7 +208,7 @@ export function HomeHero({
   // Scroll lin (Lenis) + cronologia legată de scroll (GSAP ScrollTrigger).
   // Pornesc după ieșirea loader-ului: măsurarea paginii nu mai încurcă tranziția.
   useEffect(() => {
-    if (reduced || !entered) return;
+    if (staticHero || !entered) return;
     const st = store.current;
     gsap.registerPlugin(ScrollTrigger);
 
@@ -210,12 +251,13 @@ export function HomeHero({
       lenis?.destroy();
       st.progress = 0;
     };
-  }, [reduced, entered, store]);
+  }, [staticHero, entered, store]);
 
   return (
     <>
       <Loader
-        ready={canvasReady}
+        // Fără 3D, loader-ul nu mai are ce aștepta.
+        ready={canvasReady || !webgl}
         reduced={reduced}
         label={copy.loading}
         name="Dr. Aida Panfiloiu"
@@ -231,11 +273,17 @@ export function HomeHero({
       <section
         ref={trackRef}
         aria-labelledby="hero-title"
-        className={reduced ? "relative" : "relative h-[340svh] bg-[#1d4246]"}
+        className={staticHero ? "relative" : "relative h-[340svh] bg-[#1d4246]"}
       >
         <div ref={stageRef} className="hero-bg sticky top-0 h-svh overflow-hidden text-white">
           <div className="absolute inset-0" aria-hidden="true">
-            {drawn && <HeroCanvas store={store} active={active} onReady={() => setCanvasReady(true)} />}
+            {drawn && webgl && (
+              <SceneBoundary
+                onError={() => setSceneFailed(true)}
+              >
+                <HeroCanvas store={store} active={active} onReady={() => setCanvasReady(true)} />
+              </SceneBoundary>
+            )}
           </div>
 
           {/* Scena 1: textul din hero */}
@@ -311,7 +359,7 @@ export function HomeHero({
           </div>
 
           {/* Scena 2: textul de deasupra tăvii */}
-          {!reduced && (
+          {!staticHero && (
             <div
               ref={sceneTwoRef}
               data-hero-s2
@@ -321,7 +369,7 @@ export function HomeHero({
             </div>
           )}
 
-          {!reduced && (
+          {!staticHero && (
             <div data-hero-hint className="absolute inset-x-0 bottom-6 z-10 hidden flex-col md:flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.2em] text-white/55">
               {copy.scroll}
               <span className="hero-hint-line h-8 w-px bg-white/40" />
@@ -330,8 +378,8 @@ export function HomeHero({
         </div>
       </section>
 
-      {/* Cu mișcare redusă, scena 2 devine o secțiune obișnuită */}
-      {reduced && (
+      {/* Cu mișcare redusă sau fără 3D, scena 2 devine o secțiune obișnuită */}
+      {staticHero && (
         <section className="hero-bg px-5 py-24 text-center text-white">
           <SceneTwoText copy={copy} />
         </section>
