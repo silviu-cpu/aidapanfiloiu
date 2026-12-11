@@ -63,7 +63,7 @@ function TriageContent() {
             {t("Spune-mi de când au apărut simptomele, când se accentuează și ce investigații ai făcut.")}
           </p>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <a href={contact.phoneHref} aria-label={t("Sună pentru programare")} className="inline-flex min-h-12 min-w-0 items-center justify-center rounded-full bg-primary-container px-4 py-3 text-sm font-semibold leading-5 text-white transition-colors hover:bg-primary">
+            <a href={contact.phoneHref} className="inline-flex min-h-12 min-w-0 items-center justify-center rounded-full bg-primary-container px-4 py-3 text-sm font-semibold leading-5 text-white transition-colors hover:bg-primary">
               <span className="inline-flex items-center gap-2 whitespace-nowrap">
                 <Phone size={16} className="shrink-0" />
                 <span>{t("Sună acum")}</span>

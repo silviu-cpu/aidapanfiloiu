@@ -149,7 +149,8 @@ export default function ExperienceTimeline({ items }: { items: ExperienceItem[] 
             />
             <div
               className={`flex flex-col gap-1 transition-all duration-500 sm:flex-row sm:items-baseline sm:gap-6 ${
-                on ? "translate-x-0 opacity-100" : "translate-x-2 opacity-40"
+                // Etapele încă neatinse sunt estompate, dar rămân lizibile (contrast minim 4.5:1 pe fundalul închis).
+                on ? "translate-x-0 opacity-100" : "translate-x-2 opacity-70"
               }`}
             >
               <span className={`w-36 shrink-0 text-sm font-semibold ${on ? "text-mint" : "text-mist"}`}>
@@ -157,7 +158,7 @@ export default function ExperienceTimeline({ items }: { items: ExperienceItem[] 
               </span>
               <div className="space-y-1">
                 <p className="text-white">{t(item.title)}</p>
-                {item.detail && <p className="text-sm text-mist/80">{t(item.detail)}</p>}
+                {item.detail && <p className="text-sm text-mist">{t(item.detail)}</p>}
               </div>
             </div>
           </li>

@@ -89,7 +89,7 @@ export function MobileMenu({
             href={language.href}
             hrefLang={language.code}
             lang={language.code}
-            aria-label={language.label}
+            title={language.label}
             onClick={() => setOpen(false)}
             className="flex min-h-12 items-center gap-3 rounded-2xl px-4 text-base font-medium text-white/85 transition-colors hover:bg-white/10 hover:text-white"
           >

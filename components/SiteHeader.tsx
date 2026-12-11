@@ -40,10 +40,12 @@ export function SiteHeader({ lang, current }: { lang: Locale; current: string })
             href={localePath(other, current)}
             hrefLang={other}
             lang={other}
-            aria-label={t.switchLabel}
+            title={t.switchLabel}
             className="hidden rounded-full px-2 py-2 text-xs font-semibold uppercase sm:inline-block text-white/75 transition-colors hover:bg-white/10 hover:text-white sm:px-3"
           >
+            {/* Numele accesibil include textul vizibil („EN”), cum cer WCAG 2.5.3 și Lighthouse. */}
             {other}
+            <span className="sr-only normal-case"> – {t.switchLabel}</span>
           </Link>
           <AppointmentLink
             href={localePath(lang, "/contact")}

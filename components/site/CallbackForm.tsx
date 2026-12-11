@@ -177,32 +177,36 @@ export default function CallbackForm({ twoColumns = false, compact = false }: { 
     <form
       onSubmit={onSubmit}
       noValidate
+      // WebMCP: formularul e expus ca unealtă pentru agenții AI din browser. Nu se trimite singur
+      // (fără toolautosubmit): pacientul vede datele completate și apasă el „Sună-mă”.
+      toolname={compact ? "request_callback_dialog" : "request_callback"}
+      tooldescription="Request a phone call from Dr. Aida Panfiloiu's practice (general surgery and proctology, Bucharest) to book a consultation. The appointment is confirmed by phone."
       className={compact ? "flex flex-col gap-5 p-6 pt-7 md:p-8 md:pr-10 md:pt-12" : "flex flex-col gap-6 rounded-[2rem] bg-surface p-6 shadow-sm md:p-10"}
     >
       <div className={twoColumns ? "grid gap-8 lg:grid-cols-2 lg:gap-12" : compact ? "flex flex-col gap-5" : "flex flex-col gap-6"}>
       <div className={compact ? "grid min-w-0 gap-x-4 gap-y-3 text-sm sm:grid-cols-2" : "flex min-w-0 flex-col gap-4"}>
       <label className="flex flex-col gap-1.5">
         <span className="font-semibold text-on-surface">{t("Nume complet")}</span>
-        <input className={inputClass} name="nume" placeholder={t("Ex: Maria Popescu")} required minLength={3} autoComplete="name" {...fieldProps("nume")} />
+        <input className={inputClass} name="nume" toolparamdescription="Patient's full name" placeholder={t("Ex: Maria Popescu")} required minLength={3} autoComplete="name" {...fieldProps("nume")} />
         <FieldError id={errId("nume")} message={touched.nume ? errors.nume : undefined} />
       </label>
       <label className="flex flex-col gap-1.5">
         <span className="font-semibold text-on-surface">{t("Număr de telefon")}</span>
-        <input className={inputClass} name="telefon" type="tel" inputMode="tel" placeholder={t("Ex: 07xx xxx xxx")} required autoComplete="tel" {...fieldProps("telefon")} />
+        <input className={inputClass} name="telefon" toolparamdescription="Phone number where the patient can be called back, e.g. 07xx xxx xxx" type="tel" inputMode="tel" placeholder={t("Ex: 07xx xxx xxx")} required autoComplete="tel" {...fieldProps("telefon")} />
         <FieldError id={errId("telefon")} message={touched.telefon ? errors.telefon : undefined} />
       </label>
       <label className="flex flex-col gap-1.5">
         <span className={`font-semibold text-on-surface ${pairLabel}`}>
           {t("Email pentru corespondență")} <span className="font-normal text-on-surface-variant">{t("(opțional)")}</span>
         </span>
-        <input className={inputClass} name="email" type="email" placeholder={t("Ex.: nume@exemplu.ro")} autoComplete="email" {...fieldProps("email")} />
+        <input className={inputClass} name="email" toolparamdescription="Optional email address for written correspondence" type="email" placeholder={t("Ex.: nume@exemplu.ro")} autoComplete="email" {...fieldProps("email")} />
         <FieldError id={errId("email")} message={touched.email ? errors.email : undefined} />
       </label>
       <label className="flex flex-col gap-1.5">
         <span className={`font-semibold text-on-surface ${pairLabel}`}>{t("Pentru ce ai nevoie de consultație?")}</span>
         {/* Săgeata nativă a browserului e ascunsă (appearance-none); în locul ei, o săgeată din setul de iconițe al site-ului. */}
         <span className="relative block">
-        <select className={`${inputClass} cursor-pointer appearance-none pr-12`} name="motiv" required defaultValue="" {...fieldProps("motiv")}>
+        <select className={`${inputClass} cursor-pointer appearance-none pr-12`} name="motiv" toolparamdescription="Type of consultation needed" required defaultValue="" {...fieldProps("motiv")}>
           <option value="" disabled>{t("Alege tipul consultației")}</option>
           <option value="general">{t("Consultație de chirurgie generală")}</option>
           <option value="proctology">{t("Consultație de proctologie")}</option>
@@ -219,7 +223,7 @@ export default function CallbackForm({ twoColumns = false, compact = false }: { 
         <span className="font-semibold text-on-surface">
           {t("Zi sau interval preferat")} <span className="font-normal text-on-surface-variant">{t("(opțional)")}</span>
         </span>
-        <input className={inputClass} name="preferinta" placeholder={t("Ex.: marți după-amiază sau prima zi liberă")} />
+        <input className={inputClass} name="preferinta" toolparamdescription="Optional preferred day or time interval for the consultation" placeholder={t("Ex.: marți după-amiază sau prima zi liberă")} />
         <span className="text-xs leading-relaxed text-on-surface-variant">{t("Preferința este orientativă; programarea se confirmă telefonic.")}</span>
       </label>
       </div>
@@ -231,7 +235,7 @@ export default function CallbackForm({ twoColumns = false, compact = false }: { 
       <div className={`flex flex-col items-start gap-4 border-t border-outline-variant/40 ${compact ? "pt-5" : "pt-6"}`}>
       <div className="flex flex-col gap-1.5 pt-1">
         <div className="flex items-start gap-3">
-          <input id={consentId} type="checkbox" name="gdpr" required className="mt-1 h-4 w-4 shrink-0 accent-primary" {...fieldProps("gdpr")} />
+          <input id={consentId} type="checkbox" name="gdpr" toolparamdescription="Consent to personal data processing. Check only if the patient explicitly agrees." required className="mt-1 h-4 w-4 shrink-0 accent-primary" {...fieldProps("gdpr")} />
           <div className="text-sm leading-relaxed text-on-surface-variant">
             <label htmlFor={consentId}>{t("Sunt de acord cu prelucrarea datelor personale.")}</label>{" "}
             <PrivacyLink>{t("Politica de confidențialitate")}</PrivacyLink>

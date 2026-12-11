@@ -77,25 +77,32 @@ export function HomeHero({
   useEffect(() => {
     if (!loaded || reduced) return;
     const ctx = gsap.context(() => {
-      gsap.from("[data-hero-s1] > div > :not([data-specialties])", {
-        y: 28,
-        autoAlpha: 0,
-        duration: 1,
-        ease: "power3.out",
-        stagger: 0.08,
-        // Textul urcă după ce loader-ul s-a stins în mare parte.
-        delay: 0.4,
-        clearProps: "transform,opacity,visibility",
-      });
+      // Textul nu se mai estompează (opacitate): în timpul unei apariții cu opacitate,
+      // contrastul scade sub pragul WCAG și Lighthouse îl măsoară greșit. În locul ei, o mască
+      // (clip-path) care se deschide de sus în jos; marginile negative lasă umbra butonului întreagă.
+      gsap.fromTo(
+        "[data-hero-s1] > div > :not([data-specialties])",
+        { y: 28, clipPath: "inset(-20% -20% 120% -20%)" },
+        {
+          y: 0,
+          clipPath: "inset(-20% -20% -40% -20%)",
+          duration: 1,
+          ease: "power3.out",
+          stagger: 0.08,
+          // Textul urcă după ce loader-ul s-a stins în mare parte.
+          delay: 0.4,
+          clearProps: "transform,clipPath",
+        },
+      );
       const specialties = gsap.timeline({ delay: 0.75 });
       trackRef.current?.querySelectorAll("[data-specialty]").forEach((specialty) => {
+        // Literele urcă dintr-un rând cu overflow-hidden, deci nu e nevoie de opacitate.
         specialties.from(specialty.querySelectorAll("[data-letter]"), {
           yPercent: 110,
-          autoAlpha: 0,
           duration: 0.45,
           stagger: 0.035,
           ease: "power3.out",
-          clearProps: "transform,opacity,visibility",
+          clearProps: "transform",
         });
       });
     }, trackRef);
